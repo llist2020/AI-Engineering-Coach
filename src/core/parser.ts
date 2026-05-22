@@ -14,11 +14,11 @@ import { getMemoryCache, setMemoryCache, computeDirMetasAsync, loadCacheData, sa
 import type { DirMetas, ParseResult, SessionSource } from './cache';
 import { findVsCodeDirs, scanVsCodeDirs, processWorkspaceEntry, processWorkspaceEntryAsync, harnessFromPath } from './parser-vscode';
 import { findXcodeDirs, parseXcodeDatabases, parseXcodeDatabasesAsync } from './parser-xcode';
-import { collectExternalHarnessesAsync, collectExternalHarnessesSync, EXTERNAL_HARNESS_SET } from './parser-harnesses';
+import { collectExternalHarnessesAsync, collectExternalHarnessesSync, EXTERNAL_HARNESS_SET, hasAnyExternalHarnessDirs } from './parser-harnesses';
 import { warnCore } from './log';
 
 export type { ParseResult };
-export { clearCache };
+export { clearCache, hasAnyExternalHarnessDirs };
 
 export interface LoadProgress {
   phase: number;

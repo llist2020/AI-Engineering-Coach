@@ -360,9 +360,10 @@ export async function callLlm(messages: vscode.LanguageModelChatMessage[]): Prom
 export async function callLlmJson<T>(messages: vscode.LanguageModelChatMessage[], jsonSchema?: JsonSchemaSpec): Promise<T> {
   const model = await selectModel();
 
-  const options: vscode.LanguageModelChatRequestOptions = jsonSchema
-    ? { modelOptions: structuredOutputOptions(jsonSchema) }
-    : {};
+  // Do not pass response_format/modelOptions — copilotcli models return an empty
+  // stream when structured output options are present. The prompts already include
+  // explicit JSON format instructions, so parseLlmJson handles extraction.
+  const options: vscode.LanguageModelChatRequestOptions = {};
 
   let lastError: unknown;
   let parseFailures = 0;
@@ -371,9 +372,16 @@ export async function callLlmJson<T>(messages: vscode.LanguageModelChatMessage[]
   for (let attempt = 0; attempt <= LLM_MAX_RETRIES; attempt++) {
     const cts = new vscode.CancellationTokenSource();
     try {
-      const response = await model.sendRequest(retryMessages, options, cts.token);
-      let text = '';
-      for await (const chunk of response.text) text += chunk;
+      const streamText = async () => {
+        const response = await model.sendRequest(retryMessages, options, cts.token);
+        let text = '';
+        for await (const chunk of response.text) text += chunk;
+        return text;
+      };
+      const text = await withTimeout(streamText(), LLM_REQUEST_TIMEOUT_MS, 'LLM request');
+      if (!text.trim()) {
+        throw new Error('LLM returned an empty response');
+      }
       try {
         return JSON.parse(text.trim()) as T;
       } catch {
@@ -382,10 +390,6 @@ export async function callLlmJson<T>(messages: vscode.LanguageModelChatMessage[]
     } catch (err) {
       lastError = err;
       if (err instanceof vscode.CancellationError) { cts.dispose(); throw err; }
-      // If structured output isn't supported, fall back to plain mode
-      if (attempt === 0 && jsonSchema && lastError instanceof Error && /response_format|modelOptions|not supported/i.test(lastError.message)) {
-        options.modelOptions = undefined;
-      }
       // On parse failures, nudge the model to return valid JSON on the next attempt
       if (lastError instanceof Error && /JSON|parse/i.test(lastError.message)) {
         parseFailures++;

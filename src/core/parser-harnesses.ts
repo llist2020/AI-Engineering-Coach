@@ -93,6 +93,10 @@ export const EXTERNAL_HARNESS_SET = new Set<string>([
   'OpenCode',
 ]);
 
+export function hasAnyExternalHarnessDirs(): boolean {
+  return findClaudeDirs().length > 0 || findCodexDirs().length > 0 || findOpenCodeDirs().length > 0;
+}
+
 export async function collectExternalHarnessesAsync(
   workspaces: WorkspaceMap,
   sessions: Session[],

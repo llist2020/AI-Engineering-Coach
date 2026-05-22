@@ -323,6 +323,11 @@ ${skillDraft}`;
         content = content.replace(/^```(?:markdown|md)?\n?/, '').replace(/\n?```$/, '');
       }
 
+      if (!content) {
+        postError(this.webview, msg.id, 'LLM returned no content. Please try again.');
+        return;
+      }
+
       const slug = label.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/-+/g, '-').replaceAll(/^-|-$/g, '');
       postResponse(this.webview, msg.id, { content, filename: `${slug}/SKILL.md` });
     } catch (error: unknown) {

@@ -74,7 +74,8 @@ function firstStringProperty(value: Record<string, unknown>, ...keys: string[]):
 
 export function resolveWorkspaceRoot(id: string, ws: Workspace): string | null {
   if (id.startsWith('claude-')) {
-    return resolveClaudeRoot(ws.path);
+    const dirName = id.slice('claude-'.length);
+    return resolveClaudeRoot(path.join(ws.path, dirName));
   }
   if (id.startsWith('codex-') || id.startsWith('opencode-')) {
     return null;
@@ -108,10 +109,20 @@ function resolveClaudeRoot(projectDir: string): string | null {
   try {
     const files = fs.readdirSync(projectDir).filter(f => f.endsWith('.jsonl'));
     if (files.length === 0) return null;
-    const firstLine = fs.readFileSync(path.join(projectDir, files[0]), 'utf-8').split('\n')[0];
-    const parsed = JSON.parse(firstLine) as unknown;
-    if (!isRecord(parsed) || typeof parsed.cwd !== 'string') return null;
-    return fs.existsSync(parsed.cwd) ? parsed.cwd : null;
+    for (const file of files) {
+      const content = fs.readFileSync(path.join(projectDir, file), 'utf-8');
+      const lines = content.split('\n');
+      for (let i = 0; i < Math.min(lines.length, 20); i++) {
+        const line = lines[i];
+        if (!line.trim()) continue;
+        try {
+          const parsed = JSON.parse(line) as unknown;
+          if (isRecord(parsed) && typeof parsed.cwd === 'string' && parsed.cwd) {
+            return fs.existsSync(parsed.cwd) ? parsed.cwd : null;
+          }
+        } catch { /* skip malformed lines */ }
+      }
+    }
   } catch { /* ignore */ }
   return null;
 }

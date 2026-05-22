@@ -8,7 +8,7 @@
 import * as vscode from 'vscode';
 import { Analyzer } from '../core/analyzer';
 import { saveSidebarStats } from '../core/cache';
-import { clearCache, findLogsDirs, parseAllLogsViaWorker, ParseResult } from '../core/parser';
+import { clearCache, findLogsDirs, hasAnyExternalHarnessDirs, parseAllLogsViaWorker, ParseResult } from '../core/parser';
 import { runtimeDebug } from '../core/runtime-debug';
 import { WebviewMessage } from '../core/types';
 import { panelCache } from './panel-cache';
@@ -204,10 +204,10 @@ export class DashboardPanel {
 
       const dirs = findLogsDirs();
       runtimeDebug('panel', 'logs-dirs-found', `count=${dirs.length}`);
-      if (dirs.length === 0) {
+      if (dirs.length === 0 && !hasAnyExternalHarnessDirs()) {
         runtimeDebug('panel', 'loadData-no-dirs');
         if (!this.disposed) {
-          try { this.panel.webview.html = getErrorHtml('No Copilot chat log directories found.'); } catch { /* disposed */ }
+          try { this.panel.webview.html = getErrorHtml('No AI session logs found. Install GitHub Copilot, Claude Code, Codex CLI, or OpenCode to get started.'); } catch { /* disposed */ }
         }
         return;
       }
